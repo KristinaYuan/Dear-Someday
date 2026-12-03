@@ -1,0 +1,13 @@
+{
+  "name": "Dear Someday",
+  "short_name": "Dear Someday",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F9F5EF",
+  "theme_color": "#F9F5EF",
+  "icons": [
+    { "src": "mark-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "mark-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

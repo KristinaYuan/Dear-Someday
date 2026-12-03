@@ -1,0 +1,21 @@
+project_id = "dear-someday"
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/auth/callback"]
+enable_signup = true
+minimum_password_length = 8
+
+[auth.email]
+enabled = true
+enable_confirmations = true
+double_confirm_changes = true
+
+[functions.vault]
+verify_jwt = false
+
+[functions.maintenance]
+verify_jwt = false
