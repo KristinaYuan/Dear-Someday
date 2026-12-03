@@ -40,12 +40,22 @@ const topics: Topic[] = [
     ],
   },
   {
+    id: 'capsule-options',
+    title: 'Capsule options',
+    entries: [
+      { term: 'Appearance', description: <>Choose {Object.values(appearances).join(', ')}. The cover style and the three finishes below are decorative.</> },
+      { term: 'Wax seal', description: 'Gives the capsule card a round rose seal and adds a rose accent to the sealed view.' },
+      { term: 'Stamp', description: 'Adds a dashed border around the capsule card icon, like the edge of a postage stamp.' },
+      { term: 'Stationery', description: 'Adds a double border along the sides of the letter when you open it.' },
+      { term: 'Favorite', description: <>Stars the capsule so you can find it again using <Link to="/archive?favorites=true">Favorites only in Archive</Link>.</> },
+      { term: 'Email reminder', description: <>Requests an email to your account address when the capsule is ready to open. Turn on <strong>Email reminders</strong> and manage title previews in <Link to="/settings#preferences">Settings → Preferences</Link>.</> },
+    ],
+  },
+  {
     id: 'writing-and-replies',
     title: 'Writing and replies',
     entries: [
       { term: 'At the time of writing', description: 'Add a snapshot of your day, such as a place, a song, or a feeling. The snapshot is sealed with the letter.' },
-      { term: 'Appearance', description: <>Choose {Object.values(appearances).join(', ')}. Every cover style can hold a letter, images, and files.</> },
-      { term: 'Email reminder', description: 'Opt in for an email when the capsule is ready to open. Manage reminders and optional title previews in Settings.' },
       { term: 'Reply to yesterday', description: 'Add a reply to an opened capsule. It stays alongside the original letter.' },
       { term: 'Write to tomorrow', description: 'Start a linked capsule with its own future opening date.' },
       { term: 'Reference', description: 'Type # or use Insert reference to link to a capsule or a reply.' },
@@ -64,7 +74,7 @@ const topics: Topic[] = [
       { term: 'Collections', to: '/collections', description: 'Browse the built-in collections or create your own to group capsules.' },
       { term: 'Correspondence', to: '/correspondence', description: 'Find replies and linked capsules. Use Threads to group capsules that belong to an ongoing conversation.' },
       { term: 'Constellations', to: '/constellations', description: 'Explore a map of visible links between capsules. Switch to a list to browse the same connections.' },
-      { term: 'Drafts', to: '/drafts', description: 'Continue a saved draft or edit a capsule during its grace period.' },
+      { term: 'Drafts', to: '/drafts', description: 'Continue a saved draft.' },
       { term: 'Recently Deleted', to: '/deleted', description: 'Restore deleted items within 30 days or delete them permanently.' },
       { term: 'Settings', to: '/settings', description: 'Set your display name and avatar. Manage your account, time zone, reminders, special dates, and exports. System follows your device theme. Light and Dark set it directly.' },
       { term: 'Account statistics', to: '/account', description: 'From your email in the sidebar, see totals for visible capsules and open the matching archive filters.' },

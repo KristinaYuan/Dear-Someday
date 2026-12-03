@@ -52,6 +52,12 @@ export function Button({ className = '', ...props }: ButtonHTMLAttributes<HTMLBu
 export function ErrorNote({ error }: { error?: string }) {
   return error ? <p className="error" role="alert"><CircleAlert size={16} /> {error}</p> : null
 }
+export function NewPasswordFields() {
+  return <>
+    <label>New password<input name="password" type="password" autoComplete="new-password" required minLength={8} /></label>
+    <label>Confirm new password<input name="confirmation" type="password" autoComplete="new-password" required minLength={8} /></label>
+  </>
+}
 export function Pending({ error, retry }: { error?: string; retry?: () => void }) {
   return error ? <><ErrorNote error={error} />{retry && <Button onClick={retry}>Try again</Button>}</> : <p role="status" className="muted">Loading…</p>
 }

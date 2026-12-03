@@ -1,5 +1,5 @@
 create schema auth;
-create table auth.users(id uuid primary key,email text);
+create table auth.users(id uuid primary key,email text,email_change text);
 create table auth.identities(id uuid primary key,user_id uuid not null references auth.users);
 create table auth.mfa_factors(id uuid primary key,user_id uuid not null references auth.users);
 create function auth.uid() returns uuid language sql stable as

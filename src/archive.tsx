@@ -83,6 +83,7 @@ export function Drafts() { return <ArchivePage view="drafts" /> }
 export function ArchivePage({ view = 'archive' }: { view?: string }) {
   const { setup } = useApp()
   const zone = setup.profile.timezone
+  const draftsOnly = view === 'drafts'
   const [params, setParams] = useSearchParams()
   const get = (name: string) => params.get(name) ?? ''
   const update = (name: string, value: string) => setParams((previous) => {
@@ -91,13 +92,13 @@ export function ArchivePage({ view = 'archive' }: { view?: string }) {
     return previous
   }, { replace: true })
   const results = useLoad((signal) => api<Item[]>('catalog', {
-    view, q: get('q'), state: get('state'), collection: get('collection'), tag: get('tag'), sort: get('sort'),
+    view, q: get('q'), state: draftsOnly ? 'draft' : get('state'), collection: get('collection'), tag: get('tag'), sort: get('sort'),
     dateField: get('dateField'), from: get('from'), through: get('through'), files: get('files'), favorites: get('favorites') === 'true',
   }, signal), `${view}:${params.toString().replace(/&?layout=\w+/g, '')}`)
   useRefreshOnReturn(results.retry, 15000)
   const list = get('layout') === 'list'
   return <>
-    <div className="page-heading"><h1>{view === 'drafts' ? 'Drafts' : 'Archive'}</h1>
+    <div className="page-heading"><h1>{draftsOnly ? 'Drafts' : 'Archive'}</h1>
       <div className="segmented" aria-label="Archive layout">
         <Button className="icon" aria-label="Card view" aria-pressed={!list} onClick={() => update('layout', '')}><Grid2X2 size={17} /></Button>
         <Button className="icon" aria-label="List view" aria-pressed={list} onClick={() => update('layout', 'list')}><List size={18} /></Button>
@@ -110,9 +111,9 @@ export function ArchivePage({ view = 'archive' }: { view?: string }) {
       </select>
     </div>
     <div className="filters">
-      <select aria-label="State" value={get('state')} onChange={(e) => update('state', e.target.value)}>
-        <option value="">All states</option>{Object.entries(states).filter(([id]) => view !== 'drafts' || ['draft', 'grace'].includes(id)).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-      </select>
+      {!draftsOnly && <select aria-label="State" value={get('state')} onChange={(e) => update('state', e.target.value)}>
+        <option value="">All states</option>{Object.entries(states).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+      </select>}
       <select aria-label="Collection" value={get('collection')} onChange={(e) => update('collection', e.target.value)}>
         <option value="">All collections</option><option value="none">Uncategorized</option>{setup.collections.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
       </select>
@@ -133,7 +134,7 @@ export function ArchivePage({ view = 'archive' }: { view?: string }) {
     </div>
     <div className="results">
       {!results.data ? <Pending error={results.error} retry={results.retry} /> : results.data.length ? <Cards items={results.data} list={list} /> :
-        <Empty>{params.size || view === 'drafts' ? 'No capsules found.' : 'Every someday begins with a today.'}</Empty>}
+        <Empty>{params.size || draftsOnly ? 'No capsules found.' : 'Every someday begins with a today.'}</Empty>}
     </div>
     {results.data?.some(({ state, withdrawn }) => state === 'draft' && withdrawn) && <p className="muted">Withdrawn drafts seal again when their grace period ends.</p>}
     <span className="sr-only">Dates shown in {zone}</span>

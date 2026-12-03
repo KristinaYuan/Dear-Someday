@@ -20,4 +20,6 @@ A private place to write letters to your future self. Save a letter, photos, or 
 
 Use **Settings** to update your display name, avatar, theme, time zone, and reminder preferences. Add birthdays and anniversaries under **Special dates**. To download your readable letters and available attachments, choose **Export archive** under **Privacy and backup**.
 
+Your sign-in email is fixed when you create your account. Under **Settings → Account**, choose **Change password** and enter your current password and your new password twice. Choose **Forgot password?** there or on the sign-in page to request a reset link by email.
+
 Open **Guide** in the sidebar for more on opening schedules, visibility modes, and linking letters.

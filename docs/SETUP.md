@@ -94,6 +94,16 @@ supabase db push --remote
 
 [Supabase 用户管理](https://supabase.com/docs/guides/auth/users) · [注册与确认设置](https://supabase.com/docs/guides/auth/general-configuration)
 
+### 2.4 启用当前密码校验
+
+1. 在 Supabase Dashboard 打开你的项目，进入 **Authentication → Sign In / Providers → Email**。
+2. 开启 **Require current password when changing password**，点击 **Save**。本地 Supabase 使用 `supabase/config.toml` 中的 `require_current_password = true`。云端项目需要单独开启这一项。
+3. 更新已有站点时，先发布包含三栏 **Change password** 表单的网页，再开启云端校验。数据库迁移 `202612030006_fixed_login_email.sql` 会固定登录邮箱，并拦截已有的邮箱变更链接。部署数据库迁移见第 2.2 节。
+
+直接向 Supabase Auth 请求换邮箱时，Auth 可能先发送邮件。数据库会拒绝写入新邮箱，邮件链接无法完成变更。
+
+[Supabase 密码安全设置](https://supabase.com/docs/guides/auth/password-security#require-current-password-when-changing-password)
+
 ## 3. 在 Mac 上验证云端登录
 
 打开一个新的终端标签页，进入项目目录。第一次设置云端预览时，运行下面两行，创建独立的配置文件。已有的 `5173` 本机测试预览可以继续使用。如果 `.env.cloud-preview.local` 已经存在，跳过复制，直接打开它核对。
@@ -260,7 +270,7 @@ $job$);
 
 ## 7. 配置邮件
 
-**注册验证、找回密码、更换邮箱**由 Supabase Auth 通过 SMTP 发送。**胶囊到期提醒**由 `maintenance` 函数调用 Resend API。这两类邮件共用发信域名，凭据分别配置。暂时只用手动创建的账号，可以先停在第 6 节。
+**注册验证和找回密码**由 Supabase Auth 通过 SMTP 发送。**胶囊到期提醒**由 `maintenance` 函数调用 Resend API。这两类邮件共用发信域名，凭据分别配置。暂时只用手动创建的账号，可以先停在第 6 节。
 
 ### 7.1 在 Resend 验证发信域名
 
@@ -287,11 +297,11 @@ $job$);
    | Username | `resend` |
    | Password | 第 1 步的 **Dear Someday Auth** key |
 
-4. 在 **Authentication → Sign In / Providers → Email** 确认 **Confirm email** 和 **Secure email change** 已开启。若要让他人自行创建账号，邮件测试通过后再启用 **Allow new users to sign up**。按需要在 **Authentication → Rate Limits** 检查邮件发送限流。
+4. 在 **Authentication → Sign In / Providers → Email** 确认 **Confirm email** 和第 2.4 节的当前密码校验已开启。若要让他人自行创建账号，邮件测试通过后再启用 **Allow new users to sign up**。按需要在 **Authentication → Rate Limits** 检查邮件发送限流。
 
 [Resend 与 Supabase SMTP](https://resend.com/docs/send-with-supabase-smtp) · [Supabase 自定义 SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 
-### 7.3 修改三个邮件模板
+### 7.3 修改邮件模板
 
 进入 Supabase 的 [Email Templates](https://supabase.com/dashboard/project/_/auth/templates)，选中你的项目。逐个打开以下模板，把相应的 **Subject** 和 **Body** 填入后保存。HTML 内的 `{{ .SiteURL }}` 和 `{{ .TokenHash }}` 要原样保留。Supabase 会填入第 4.3 节保存的正式网址和一次性验证值。
 
@@ -309,14 +319,7 @@ Subject 填 `Reset your Dear Someday password`。把下面这一行粘贴到 **B
 <p><a href="{{ .SiteURL }}/auth/callback/?token_hash={{ .TokenHash }}&amp;type=recovery">Reset your password</a></p>
 ```
 
-**Change email address**\
-Subject 填 `Confirm your new email address`。把下面这一行粘贴到 **Body**。
-
-```html
-<p><a href="{{ .SiteURL }}/auth/callback/?token_hash={{ .TokenHash }}&amp;type=email_change">Confirm the email change</a></p>
-```
-
-测试时从正式网址点 **Forgot password?**，用一个你可访问的测试邮箱收信。点击链接后应进入 Dear Someday 的新密码页，并能用新密码登录。需要开放注册时，另用一个邮箱走完 **Sign up** 和确认链接。需要验证换邮箱时，用测试账户在 **Settings → Account → Change email** 操作，按 Supabase 设置分别确认旧邮箱和新邮箱。\
+测试时从正式网址点 **Forgot password?**，用一个你可访问的测试邮箱收信。点击链接后应进入 Dear Someday 的新密码页，并能用新密码登录。已登录时也可从 **Settings → Account → Change password → Forgot password?** 发送链接。需要开放注册时，另用一个邮箱走完 **Sign up** 和确认链接。\
 [Supabase 邮件模板与变量](https://supabase.com/docs/guides/auth/auth-email-templates)
 
 ### 7.4 启用胶囊到期邮件

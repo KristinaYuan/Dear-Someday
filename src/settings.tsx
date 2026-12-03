@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { Link, useLocation, useOutletContext } from 'react-router-dom'
-import { api, authCallbackUrl, fileRequest, formatDay, message, states, supabase } from './api'
+import { api, fileRequest, formatDay, message, states, supabase } from './api'
 import type { Item, Profile, SpecialDate } from './api'
-import { Button, Confirm, Empty, ErrorNote, Modal, Pending, ZoneInput, useApp, useLoad } from './common'
+import { Button, Confirm, Empty, ErrorNote, Modal, NewPasswordFields, Pending, ZoneInput, useApp, useLoad } from './common'
 import { DateInput } from './date-input'
 import { ProfileEditor } from './profile-editor'
 
@@ -54,7 +54,7 @@ function Preferences({ accessToken }: { accessToken: string }) {
     void save()
   }
 
-  return <section className="panel settings stack"><h2>Preferences</h2>
+  return <section className="panel settings stack" id="preferences"><h2>Preferences</h2>
     <div className="split"><label>Theme<select aria-label="Theme" value={profile.theme}
       onChange={(event) => change({ theme: event.currentTarget.value as Profile['theme'] })}>
       <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
@@ -76,8 +76,7 @@ export function Settings() {
   const [exporting, setExporting] = useState(false)
   const exportTask = useRef<AbortController | null>(null)
   useEffect(() => () => exportTask.current?.abort(), [])
-  const [account, setAccount] = useState<'email' | 'password' | 'delete'>()
-  const [value, setValue] = useState('')
+  const [account, setAccount] = useState<'password' | 'delete'>()
   const [date, setDate] = useState<Partial<SpecialDate>>()
   const [removeDate, setRemoveDate] = useState<SpecialDate>()
   const [removeCapsule, setRemoveCapsule] = useState<Item>()
@@ -85,22 +84,49 @@ export function Settings() {
   const hidden = useLoad((signal) => api<Item[]>('catalog', { view: 'hidden' }, signal), 'hidden')
   const location = useLocation()
   useEffect(() => { if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView() }, [location.hash])
-  async function updateAccount(event: FormEvent) {
-    event.preventDefault(); setBusy(true); setModalError('')
+  async function updateAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    const form = new FormData(event.currentTarget)
+    const currentPassword = String(form.get('current-password') ?? '')
+    const password = String(form.get('password') ?? '')
+    setModalError('')
+    if (account === 'password' && password !== form.get('confirmation')) {
+      setModalError('The new passwords do not match.')
+      return
+    }
+    setBusy(true)
     try {
       if (account === 'delete') {
-        await fileRequest('delete-account', {}, undefined, { password: value })
+        await fileRequest('delete-account', {}, undefined, { password: currentPassword })
         await signOut()
       } else {
-        const { error } = await supabase!.auth.updateUser(account === 'email' ? { email: value } : { password: value },
-          { emailRedirectTo: authCallbackUrl() })
+        const auth = supabase!.auth
+        const claims = await auth.getClaims(session.access_token)
+        if (claims.error) throw claims.error
+        const methods = claims.data?.claims.amr?.map((entry) => typeof entry === 'string' ? entry : entry.method) ?? []
+        // An email verification session can be exempt from Supabase's current-password policy.
+        if (!methods.includes('password')) {
+          if (!session.user.email) throw new Error('Sign in with your email to change your password.')
+          const verification = await auth.signInWithPassword({ email: session.user.email, password: currentPassword })
+          if (verification.error?.code === 'invalid_credentials') {
+            setModalError('The current password is incorrect.')
+            return
+          }
+          if (verification.error) throw verification.error
+        }
+        const { error } = await auth.updateUser({ current_password: currentPassword, password })
+        if (error?.code === 'current_password_invalid' || error?.code === 'current_password_mismatch') {
+          setModalError('The current password is incorrect.')
+          return
+        }
         if (error) throw error
-        setStatus(account === 'email' ? 'Check your email to confirm the change.' : 'Password changed.')
+        setStatus('Password changed.')
       }
-      setAccount(undefined); setValue('')
+      setAccount(undefined)
     } catch (failure) { setModalError(message(failure)) } finally { setBusy(false) }
   }
-  function editAccount(mode: 'email' | 'password' | 'delete') { setAccount(mode); setModalError(''); setValue('') }
+  function editAccount(mode: 'password' | 'delete') { setAccount(mode); setModalError(''); setStatus('') }
   return <>
     <div className="page-heading"><h1>Settings</h1></div>
     <ErrorNote error={error} />{status && <p className="notice" role="status">{status}</p>}
@@ -108,7 +134,7 @@ export function Settings() {
       <ProfileEditor email={session.user.email} />
       <p className="account-email metadata">{session.user.email}</p>
       <div className="actions">
-        <Button disabled={busy} onClick={() => editAccount('email')}>Change email</Button><Button disabled={busy} onClick={() => editAccount('password')}>Change password</Button>
+        <Button disabled={busy} onClick={() => editAccount('password')}>Change password</Button>
         <Button disabled={busy} onClick={async () => { setBusy(true); try { await signOut() } catch (failure) { setError(message(failure)) } finally { setBusy(false) } }}>Sign out</Button>
       </div>
     </section>
@@ -131,12 +157,16 @@ export function Settings() {
       }}>{exporting ? 'Exporting…' : 'Export archive'}</Button>
       <Button disabled={busy} onClick={() => editAccount('delete')}>Delete account</Button></div>
     </section>
-    {account && <Modal title={account === 'delete' ? 'Delete account?' : account === 'email' ? 'Change email' : 'Change password'} close={() => { if (!busy) { setAccount(undefined); setValue('') } }}>
+    {account && <Modal title={account === 'delete' ? 'Delete account?' : 'Change password'} close={() => { if (!busy) setAccount(undefined) }}>
       <form className="stack" onSubmit={updateAccount}>
         {account === 'delete' && <p>All capsules and account data will be permanently deleted. Backup copies expire on the backup retention schedule.</p>}
-        <label>{account === 'delete' ? 'Confirm your password' : account === 'email' ? 'New email' : 'New password'}<input type={account === 'email' ? 'email' : 'password'}
-          autoComplete={account === 'email' ? 'email' : account === 'password' ? 'new-password' : 'current-password'} minLength={account === 'password' ? 8 : undefined}
-          required value={value} onChange={(e) => setValue(e.target.value)} /></label>
+        <label>{account === 'delete' ? 'Confirm your password' : 'Current password'}
+          <input name="current-password" type="password" autoComplete="current-password" required />
+        </label>
+        {account === 'password' && <>
+          <NewPasswordFields />
+          {!busy && <Link className="text-link" to="/auth/forgot">Forgot password?</Link>}
+        </>}
         <ErrorNote error={modalError} /><div className="actions"><Button disabled={busy} onClick={() => setAccount(undefined)}>Cancel</Button>
           <Button disabled={busy} className={account === 'delete' ? 'pink' : 'primary'} type="submit">{account === 'delete' ? 'Delete account' : 'Save'}</Button></div>
       </form>

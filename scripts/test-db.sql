@@ -1,4 +1,22 @@
 insert into auth.users values ('10000000-0000-0000-0000-000000000001','first@example.test'), ('20000000-0000-0000-0000-000000000002','second@example.test');
+do $$
+declare account uuid := '10000000-0000-0000-0000-000000000001';
+        pending uuid := '30000000-0000-0000-0000-000000000001';
+begin
+  begin
+    update auth.users set email_change = 'pending@example.test' where id = account;
+    raise exception 'Expected self-service email change request to fail';
+  exception when insufficient_privilege then null;
+  end;
+  insert into auth.users values (pending, 'old@example.test', 'new@example.test');
+  begin
+    update auth.users set email = 'new@example.test', email_change = '' where id = pending;
+    raise exception 'Expected email change confirmation to fail';
+  exception when insufficient_privilege then null;
+  end;
+  delete from auth.users where id = pending;
+  update auth.users set email = 'first@example.test', email_change = '' where id = account;
+end $$;
 create function pg_temp.require(test boolean, description text) returns void language plpgsql as $$
 begin
   if test is distinct from true then raise exception 'FAILED: %', description; end if;
