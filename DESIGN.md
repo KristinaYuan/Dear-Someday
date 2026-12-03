@@ -119,7 +119,7 @@ Settings 提供 `Hidden capsules` 管理入口，展示最少必要信息并允�
 - 支持状态、类别、标签、时间区间和允许公开的附件存在性组合筛选。
 - 搜索支持编号、公开标题、类别、标签；正文、附件名称、快照仅在 Draft、Grace、Opened 可读时搜索；Ready 未开启不得搜索正文。回复仅在有权限阅读时搜索。隐藏胶囊按可见性规则排除。
 - 搜索结果、摘要、高亮、计数、建议词、API 与索引都不得泄露封存内容。中英文搜索可先用规范化子串匹配，再按需要增加 PostgreSQL trigram/全文检索；避免将中文全文检索视为默认英文词干索引即可解决的问题。
-- Timeline 支持 `Sealed on` / `Opens on` 切换、年份/月分组及 Today 标记；实际开启日期可在详情或过滤器查看。`Scheduled openings` 按月份或年份显示未来 12 个月、5 年或 10 年内有可公开开启日期的胶囊数；On This Day、Surprise Me（随机重读已开启胶囊）、时间统计属于可选扩展。
+- Timeline 支持 `Sealed on` / `Opens on` 切换、年份/月分组及 Today 标记；实际开启日期可在详情或过滤器查看。`Scheduled openings` 按账户时区统计可公开开启日期的胶囊，提供未来 7 天、30 天、3 个月、12 个月和 5 年，分别按日、月或年显示。默认显示未来 30 天。On This Day、Surprise Me（随机重读已开启胶囊）、时间统计属于可选扩展。
 
 ## 6. Opening experience
 

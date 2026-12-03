@@ -68,7 +68,7 @@ const topics: Topic[] = [
     id: 'pages',
     title: 'Pages',
     entries: [
-      { term: 'Home', to: '/', description: 'Find capsules ready to open and see upcoming openings by month or year.' },
+      { term: 'Home', to: '/', description: 'Find capsules ready to open and up to six upcoming capsules with visible opening dates. Use Scheduled openings to see counts for a date range.' },
       { term: 'Archive', to: '/archive', description: 'Search, sort, and filter visible capsules. Switch between cards and a list.' },
       { term: 'Timeline', to: '/timeline', description: 'Browse by the date capsules were sealed or are scheduled to open.' },
       { term: 'Collections', to: '/collections', description: 'Browse the built-in collections or create your own to group capsules.' },

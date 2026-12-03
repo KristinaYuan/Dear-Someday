@@ -7,37 +7,52 @@ import type { Collection, Item } from './api'
 import { Button, Cards, Confirm, Empty, ErrorNote, Modal, Pending, Today, collectionIcons, useApp, useLoad, useRefreshOnReturn } from './common'
 import { DateInput } from './date-input'
 
+const openingPeriods = {
+  '7d': { label: 'Next 7 days', days: 7, group: 'day' },
+  '30d': { label: 'Next 30 days', days: 30, group: 'day' },
+  '3m': { label: 'Next 3 months', months: 3, group: 'month' },
+  '12m': { label: 'Next 12 months', months: 12, group: 'month' },
+  '5y': { label: 'Next 5 years', months: 60, group: 'year' },
+} as const
+const openingGroupLength = { day: 10, month: 7, year: 4 }
+type OpeningPeriod = keyof typeof openingPeriods
+
 function ScheduledOpenings({ dates, now, zone }: { dates: string[]; now: Date; zone: string }) {
-  const [years, setYears] = useState(1)
+  const [selection, setSelection] = useState<OpeningPeriod>('30d')
+  const period = openingPeriods[selection]
   const end = new Date(`${dayKey(now.toISOString(), zone)}T00:00:00Z`)
   const day = end.getUTCDate()
-  end.setUTCFullYear(end.getUTCFullYear() + years)
-  // A window beginning on February 29 ends on February 28 in a non-leap year.
-  if (end.getUTCDate() !== day) end.setUTCDate(0)
+  if ('days' in period) end.setUTCDate(day + period.days)
+  else {
+    end.setUTCMonth(end.getUTCMonth() + period.months, 1)
+    const lastDay = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate()
+    end.setUTCDate(Math.min(day, lastDay))
+  }
   const endDay = end.toISOString().slice(0, 10)
   const counts = new Map<string, number>()
   for (const date of dates) {
     const localDate = dayKey(date, zone)
     if (localDate >= endDay) continue
-    const period = localDate.slice(0, years === 1 ? 7 : 4)
-    counts.set(period, (counts.get(period) ?? 0) + 1)
+    const group = localDate.slice(0, openingGroupLength[period.group])
+    counts.set(group, (counts.get(group) ?? 0) + 1)
   }
   const rows = [...counts].sort(([first], [second]) => first.localeCompare(second))
   const maximum = Math.max(1, ...counts.values())
-  const monthLabel = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+  const groupLabel = new Intl.DateTimeFormat('en', {
+    ...(period.group === 'day' ? { month: 'short', day: 'numeric' } : { month: 'long', year: 'numeric' }),
+    timeZone: 'UTC',
+  })
 
   return <section>
     <div className="section-heading">
       <h2>Scheduled openings</h2>
-      <select aria-label="Opening period" value={years} onChange={(event) => setYears(+event.target.value)}>
-        <option value={1}>Next 12 months</option>
-        <option value={5}>Next 5 years</option>
-        <option value={10}>Next 10 years</option>
+      <select aria-label="Opening period" value={selection} onChange={(event) => setSelection(event.target.value as OpeningPeriod)}>
+        {Object.entries(openingPeriods).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
       </select>
     </div>
     {rows.length ? <ul className="panel opening-forecast">
-      {rows.map(([period, count]) => <li key={period}>
-        <span>{years === 1 ? monthLabel.format(new Date(`${period}-01T00:00:00Z`)) : period}</span>
+      {rows.map(([group, count]) => <li key={group}>
+        <span>{period.group === 'year' ? group : groupLabel.format(new Date(group))}</span>
         <span className="opening-forecast-track" aria-hidden="true"><span style={{ width: `${100 * count / maximum}%` }} /></span>
         <strong>{count} {count === 1 ? 'capsule' : 'capsules'}</strong>
       </li>)}
